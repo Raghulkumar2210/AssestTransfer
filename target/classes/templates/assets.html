@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assets - Asset Transfer System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-exchange-alt"></i> Asset Transfer System</a>
+            <div class="navbar-nav me-auto">
+                <a class="nav-link" href="/dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a class="nav-link" href="/users"><i class="fas fa-users"></i> Users</a>
+                <a class="nav-link" href="/assets"><i class="fas fa-laptop"></i> Assets</a>
+                <a class="nav-link" href="/transfers"><i class="fas fa-exchange-alt"></i> Transfers</a>
+            </div>
+            <div class="navbar-nav">
+                <a class="nav-link" href="/logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1><i class="fas fa-laptop"></i> Assets Management</h1>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAssetModal">
+                <i class="fas fa-plus"></i> Add Asset
+            </button>
+        </div>
+
+        <!-- Search and Filter Section -->
+        <div class="search-container mb-4">
+            <form method="get" action="/assets" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Search Assets</label>
+                        <input type="text" class="form-control" name="search" th:value="${search}" placeholder="Search by name or type...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Filter by Status</label>
+                        <select class="form-select" name="status">
+                            <option value="">All Status</option>
+                            <option value="AVAILABLE" th:selected="${selectedStatus == 'AVAILABLE'}">Available</option>
+                            <option value="IN_TRANSFER" th:selected="${selectedStatus == 'IN_TRANSFER'}">In Transfer</option>
+                            <option value="UNDER_REPAIR" th:selected="${selectedStatus == 'UNDER_REPAIR'}">Under Repair</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-outline-primary me-2"><i class="fas fa-search"></i> Search</button>
+                        <a href="/assets" class="btn btn-outline-secondary"><i class="fas fa-times"></i> Clear</a>
+                    </div>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <div th:if="${#lists.isEmpty(assets)}" class="text-center text-muted py-4">
+                    <i class="fas fa-laptop fa-3x mb-3"></i>
+                    <p>No assets found. Add your first asset!</p>
+                </div>
+                <div th:unless="${#lists.isEmpty(assets)}">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Current Owner</th>
+                                <th>Location</th>
+                                <th>Status</th>
+                                <th>Added Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="asset : ${assets}">
+                                <td th:text="${asset.assetId}">1</td>
+                                <td th:text="${asset.name}">Laptop</td>
+                                <td th:text="${asset.type}">Electronics</td>
+                                <td th:text="${asset.currentOwner != null ? asset.currentOwner.name : 'Unassigned'}">John Doe</td>
+                                <td th:text="${asset.location}">IT Department</td>
+                                <td>
+                                    <span class="badge" 
+                                          th:class="${asset.status.name() == 'AVAILABLE' ? 'bg-success' : 
+                                                   asset.status.name() == 'IN_TRANSFER' ? 'bg-warning' : 'bg-danger'}"
+                                          th:text="${asset.status}">AVAILABLE</span>
+                                </td>
+                                <td th:text="${#temporals.format(asset.addedAt, 'dd-MM-yyyy HH:mm')}">01-01-2024 10:00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Asset Modal -->
+        <div class="modal fade" id="addAssetModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form th:action="@{/assets}" method="post" th:object="${asset}">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Add New Asset</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">Asset Name</label>
+                                <input type="text" class="form-control" th:field="*{name}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Type</label>
+                                <input type="text" class="form-control" th:field="*{type}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Current Owner</label>
+                                <select class="form-select" th:field="*{currentOwner}">
+                                    <option value="">Select Owner (Optional)</option>
+                                    <option th:each="user : ${users}" th:value="${user.userId}" th:text="${user.name}">User Name</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Location</label>
+                                <input type="text" class="form-control" th:field="*{location}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" th:field="*{status}">
+                                    <option value="AVAILABLE">Available</option>
+                                    <option value="IN_TRANSFER">In Transfer</option>
+                                    <option value="UNDER_REPAIR">Under Repair</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Add Asset</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
